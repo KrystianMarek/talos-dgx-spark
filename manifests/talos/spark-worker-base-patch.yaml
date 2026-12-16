@@ -1,0 +1,85 @@
+---
+# Reusable Talos v1.14 worker configuration patch for NVIDIA DGX Spark (GB10, arm64).
+# Replace <MGMT_MAC>, <MGMT_CIDR>, <GATEWAY_IP>, and ConnectX-7
+# <CX7_PORT*_MAC> / <CX7_PORT*_CIDR> placeholders before applying with talosctl.
+#
+# Validated with: talosctl validate --mode metal --strict
+machine:
+  kernel:
+    modules:
+      - name: nvidia
+      - name: nvidia_uvm
+      - name: nvidia_drm
+      - name: nvidia_modeset
+      - name: mlx5_core
+      - name: mlx5_ib
+      - name: ib_uverbs
+      - name: rdma_ucm
+  sysctls:
+    fs.inotify.max_user_instances: "1024"
+    fs.inotify.max_user_watches: "524288"
+    kernel.kexec_load_disabled: "1"
+    vm.compaction_proactiveness: "0"
+    net.ipv4.conf.all.arp_ignore: "1"
+    net.ipv4.conf.all.arp_announce: "2"
+    net.core.bpf_jit_harden: "1"
+  network:
+    interfaces:
+      - deviceSelector:
+          hardwareAddr: "<MGMT_MAC>"
+        addresses:
+          - "<MGMT_CIDR>"
+        routes:
+          - network: 0.0.0.0/0
+            gateway: "<GATEWAY_IP>"
+        dhcp: false
+      - deviceSelector:
+          hardwareAddr: "<CX7_PORT0_MAC>"
+        addresses:
+          - "<CX7_PORT0_CIDR>"
+        mtu: 9000
+        dhcp: false
+      - deviceSelector:
+          hardwareAddr: "<CX7_PORT1_MAC>"
+        addresses:
+          - "<CX7_PORT1_CIDR>"
+        mtu: 9000
+        dhcp: false
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node-role.kubernetes.io/worker: "true"
+  node-role.kubernetes.io/inference: "true"
+  node-role: inference
+taints:
+  dedicated: "inference:NoSchedule"
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  grow: false
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: models
+provisioning:
+  diskSelector:
+    match: system_disk
+  grow: true
+  minSize: 2500GiB
+filesystem:
+  type: ext4
+---
+apiVersion: v1alpha1
+kind: CRIBaseRuntimeSpecConfig
+overrides:
+  process:
+    rlimits:
+      - type: RLIMIT_MEMLOCK
+        hard: 18446744073709551615
+        soft: 18446744073709551615
+      - type: RLIMIT_STACK
+        hard: 67108864
+        soft: 67108864

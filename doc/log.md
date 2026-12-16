@@ -1,0 +1,26 @@
+# Wiki Log
+
+Append-only chronological record of wiki activity. **Newest entries at the top.**
+
+Each entry starts with a consistent prefix so the log is greppable:
+
+```
+## [YYYY-MM-DD] <type> | <title>
+```
+
+Types: `ingest`, `decision`, `progress`, `lint`.
+Timeline: `grep "^## \[" doc/log.md | head`.
+
+---
+
+## [2026-12-16] ingest | Cloned and analyzed 7 upstream repos in external/ and added QEMU spark-sim topology
+
+Indexed and cloned `talos`, `pkgs`, `extensions`, `talos-dgx-kernel`, `open-gpu-kernel-modules`, `linux` (`6.18.68`), and `cilium` in [`external/readme.md`](../external/readme.md) with 7 paired analysis pages in `doc/sources/`, documented the hardware-vs-QEMU fidelity matrix in [QEMU Spark Simulation Architecture](architecture/qemu-spark-simulation.md), and upgraded `qemu_harness.py` + `scripts/qemu-smoke.sh` with the `spark-sim` topology (ARM SMMUv3, NVMe, 3× PCIe NICs, `--talos-api-port`).
+
+## [2026-12-16] decision | ADR-0001 accepted: open-64k kernel, THP never, Realtek firmware, omit iscsi-tools
+
+Recorded [ADR-0001](decisions/ADR-0001-open-64k-kernel-and-thp-never.md) capturing the verified kernel, driver, firmware, and cmdline invariants for NVIDIA DGX Spark on Talos `v1.14.8`.
+
+## [2026-12-16] progress | Extracted Talos DGX Spark optimization stack and verified live QEMU aarch64 pipeline
+
+Initialized `talos-dgx-spark` with parameterized manifests and `open-64k` build lockfiles, implemented the `talos-dgx-spark` verification CLI and `qemu-system-aarch64` boot harness, verified a live 64K Talos boot in QEMU TCG (`~15 s`), and recorded [benchmarks](benchmarks/2026-12-16-talos-4k-vs-64k-vs-dgxos.md), [architecture](architecture/talos-spark-64k-stack.md), and the [build/QEMU runbook](runbooks/build-and-qemu-test.md).

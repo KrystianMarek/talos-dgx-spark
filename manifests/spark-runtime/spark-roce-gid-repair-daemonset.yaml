@@ -1,0 +1,104 @@
+---
+# Declarative ConnectX-7 RoCE v2 GID slot-3 repair DaemonSet for DGX Spark
+# nodes on immutable Talos Linux (replaces host systemd timer from DGX OS).
+#
+# TensorFold / NCCL pins NCCL_IB_GID_INDEX=3. After a peer reboot or link flap,
+# the kernel can leave slot 3 empty and put the RoCE v2 IPv4 GID in slot 4.
+# This privileged DaemonSet checks /sys/class/infiniband every 60s and
+# re-adds the IPv4 CIDR on any affected ConnectX-7 netdev.
+#
+# Architecture: doc/architecture/talos-spark-64k-stack.md
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: spark-roce-gid-repair
+  namespace: inference
+  labels:
+    app.kubernetes.io/name: spark-roce-gid-repair
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: spark-roce-gid-repair
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: spark-roce-gid-repair
+    spec:
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      nodeSelector:
+        node-role: inference
+      tolerations:
+        - key: dedicated
+          value: inference
+          effect: NoSchedule
+      containers:
+        - name: repair
+          image: alpine:3.21
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          env:
+            - name: WANT_SLOT
+              value: "3"
+            - name: CHECK_INTERVAL
+              value: "60"
+          command:
+            - /bin/sh
+            - -eu
+            - -c
+            - |
+              apk add --no-cache iproute2 >/dev/null
+              WANT_TYPE="RoCE v2"
+              SYSFS_IB="/sys/class/infiniband"
+
+              check_and_repair() {
+                found=0
+                for hca in "$SYSFS_IB"/*; do
+                  [ -d "$hca" ] || continue
+                  h="$(basename "$hca")"
+                  state="$(cat "$hca/ports/1/state" 2>/dev/null || true)"
+                  case "$state" in *ACTIVE*) ;; *) continue ;; esac
+                  found=1
+                  t="$(cat "$hca/ports/1/gid_attrs/types/$WANT_SLOT" 2>/dev/null || true)"
+                  n="$(cat "$hca/ports/1/gid_attrs/ndevs/0" 2>/dev/null || true)"
+                  if [ "$t" = "$WANT_TYPE" ]; then
+                    continue
+                  fi
+                  echo "[spark-roce-gid-repair] BAD $h (${n:-unknown}) slot${WANT_SLOT}=${t:-EMPTY} (want $WANT_TYPE)"
+                  [ -n "$n" ] || continue
+                  cidr="$(ip -4 -o addr show "$n" | awk '{print $4; exit}')"
+                  [ -n "$cidr" ] || continue
+                  ip addr del "$cidr" dev "$n" || true
+                  sleep 2
+                  ip addr add "$cidr" dev "$n" || true
+                  sleep 3
+                  t2="$(cat "$hca/ports/1/gid_attrs/types/$WANT_SLOT" 2>/dev/null || true)"
+                  echo "[spark-roce-gid-repair] re-added $cidr on $n -> slot${WANT_SLOT}=${t2:-EMPTY}"
+                done
+                if [ "$found" = "0" ]; then
+                  echo "[spark-roce-gid-repair] waiting for ACTIVE HCA under $SYSFS_IB"
+                fi
+              }
+
+              echo "[spark-roce-gid-repair] started (slot=$WANT_SLOT, interval=${CHECK_INTERVAL}s)"
+              while true; do
+                check_and_repair || true
+                sleep "$CHECK_INTERVAL"
+              done
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: sys
+              mountPath: /sys
+              readOnly: true
+      volumes:
+        - name: sys
+          hostPath:
+            path: /sys
+            type: Directory

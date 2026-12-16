@@ -1,0 +1,195 @@
+---
+# Declarative GB10 2200 MHz graphics clock cap DaemonSet for DGX Spark nodes on
+# immutable Talos Linux (replaces host gb10-clock-cap.service from DGX OS).
+#
+# Runs `nvidia-smi -lgc 300,2200` on every DGX Spark inference node at boot
+# (settles at 2190 MHz under load, ~2.7% decode cost) as mitigation for
+# GB10 transient power-off events under sustained load. Both TP=2 ranks carry the
+# identical ceiling so ranks stay symmetric.
+#
+# Pod stays Running at minimal footprint and intentionally does NOT uncap on
+# SIGTERM / DaemonSet rollout.
+#
+# Manual revert: remove this manifest (or delete the DaemonSet) and run
+# `nvidia-smi -rgc` on each Spark (or reboot).
+#
+# Architecture: doc/architecture/talos-spark-64k-stack.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spark-gb10-clock-cap-script
+  namespace: inference
+data:
+  apply-clock-cap.py: |
+    #!/usr/bin/env python3
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+
+    MIN_MHZ = int(os.environ.get("CAP_MIN_MHZ", "300"))
+    MAX_MHZ = int(os.environ.get("CAP_MAX_MHZ", "2200"))
+    NODE_NAME = os.environ.get("NODE_NAME", "unknown")
+    READY_FILE = "/tmp/clock-cap-ready"
+    STOP = False
+
+
+    def log(msg: str) -> None:
+        print(f"[spark-gb10-clock-cap] {NODE_NAME}: {msg}", flush=True)
+
+
+    def handle_stop(signum, _frame) -> None:
+        global STOP
+        log(f"received signal {signum}; exiting without uncapping GPU (-rgc not called)")
+        STOP = True
+
+
+    def run_nvidia_smi(args: list[str], timeout: int = 10) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["nvidia-smi", *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+
+
+    def wait_for_driver(max_wait_s: int = 60) -> None:
+        deadline = time.monotonic() + max_wait_s
+        last_err = ""
+        while time.monotonic() < deadline:
+            res = run_nvidia_smi(["--query-gpu=driver_version,clocks.default_applications.graphics,clocks.current.sm", "--format=csv,noheader,nounits"])
+            if res.returncode == 0 and res.stdout.strip():
+                log(f"driver ready: {res.stdout.strip().splitlines()[0]}")
+                return
+            last_err = (res.stderr or res.stdout).strip()
+            time.sleep(2)
+        raise RuntimeError(f"nvidia-smi not ready after {max_wait_s}s: {last_err}")
+
+
+    def min_sm_clock_burst(samples: int = 6, interval_s: float = 0.3) -> int:
+        # NVML on driver 580 exposes no read-back of an -lgc lock, and a single
+        # immediate sample can still report the pre-lock boost (~2405-2476 MHz).
+        # The minimum across a short burst separates a taken lock from stock.
+        readings = []
+        for _ in range(samples):
+            res = run_nvidia_smi(["--query-gpu=clocks.current.sm", "--format=csv,noheader,nounits"])
+            if res.returncode == 0:
+                val = res.stdout.strip().splitlines()[0].strip()
+                if val.isdigit():
+                    readings.append(int(val))
+            time.sleep(interval_s)
+        if not readings:
+            raise RuntimeError("failed to sample clocks.current.sm")
+        log(f"burst SM clock samples (MHz): {readings} (min={min(readings)})")
+        return min(readings)
+
+
+    def main() -> int:
+        signal.signal(signal.SIGTERM, handle_stop)
+        signal.signal(signal.SIGINT, handle_stop)
+
+        if os.path.exists(READY_FILE):
+            os.remove(READY_FILE)
+
+        wait_for_driver()
+
+        res = run_nvidia_smi(["-lgc", f"{MIN_MHZ},{MAX_MHZ}"])
+        if res.returncode != 0:
+            log(f"ERROR nvidia-smi -lgc {MIN_MHZ},{MAX_MHZ} failed (rc={res.returncode}): {(res.stderr or res.stdout).strip()}")
+            return 1
+        log(f"applied nvidia-smi -lgc {MIN_MHZ},{MAX_MHZ}: {res.stdout.strip()}")
+
+        settled = None
+        for attempt in range(1, 4):
+            observed = min_sm_clock_burst(samples=6, interval_s=0.3)
+            if observed <= MAX_MHZ:
+                settled = observed
+                break
+            log(f"attempt {attempt}/3: min SM clock {observed} MHz > cap {MAX_MHZ} MHz; retrying burst")
+            time.sleep(1.0)
+
+        if settled is None:
+            log(f"ERROR SM clock did not settle <= {MAX_MHZ} MHz")
+            return 1
+
+        with open(READY_FILE, "w", encoding="utf-8") as fh:
+            fh.write(f"min={MIN_MHZ} max={MAX_MHZ} observed_min_sm={settled}\n")
+        log(f"verified SM clock settled at {settled} MHz <= cap {MAX_MHZ} MHz; holding pod Running")
+
+        while not STOP:
+            time.sleep(5)
+        return 0
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: spark-gb10-clock-cap
+  namespace: inference
+  labels:
+    app.kubernetes.io/name: spark-gb10-clock-cap
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: spark-gb10-clock-cap
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: spark-gb10-clock-cap
+    spec:
+      runtimeClassName: nvidia
+      priorityClassName: system-node-critical
+      nodeSelector:
+        node-role: inference
+      tolerations:
+        - key: dedicated
+          value: inference
+          effect: NoSchedule
+      containers:
+        - name: clock-cap
+          # glibc image matching Talos nvidia-container-toolkit-lts injected libs
+          # (reuses the python:3.12-slim image already cached by spark-memguard).
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: "utility"
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: CAP_MIN_MHZ
+              value: "300"
+            - name: CAP_MAX_MHZ
+              value: "2200"
+          command: ["python3", "/scripts/apply-clock-cap.py"]
+          readinessProbe:
+            exec:
+              command: ["test", "-f", "/tmp/clock-cap-ready"]
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: spark-gb10-clock-cap-script
+            defaultMode: 0555

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "upstream_repo": "https://github.com/kindlingai/talos-dgx-kernel",
+  "upstream_tag": "v1.14.8-dgx1022.13",
+  "upstream_commit": "e072648",
+  "talos_version": "v1.14.8",
+  "kernel_release": "6.18.67-talos-dgx1022.13-64k",
+  "variant": "open-64k",
+  "page_size_bytes": 65536,
+  "nvidia_driver": {
+    "flavor": "open",
+    "version": "580.178.04",
+    "patches": [
+      "0001-nvidia-uvm-flush-gpu-tlb-after-hub-ats-faults.patch",
+      "0002-nvidia-uvm-pack-user-leaf-page-tables.patch"
+    ]
+  },
+  "extra_extensions": [
+    "ghcr.io/siderolabs/realtek-firmware:20261124",
+    "ghcr.io/siderolabs/util-linux-tools:2.42.2"
+  ],
+  "excluded_extensions": [
+    {
+      "name": "ghcr.io/siderolabs/iscsi-tools:v0.2.0",
+      "reason": "Links against libcrypto.so.4 (OpenSSL 4) and crash-loops on Talos v1.14.8 (OpenSSL 3)."
+    }
+  ],
+  "mandatory_cmdline": [
+    "arm64.nobti",
+    "pci=pcie_bus_safe",
+    "initcall_blacklist=tegra234_cbb_init",
+    "transparent_hugepage=never"
+  ],
+  "forbidden_cmdline": [
+    "iommu.passthrough=1"
+  ]
+}

@@ -1,0 +1,83 @@
+---
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      kernel_url:
+        description: Optional HTTP(S) URL to vmlinuz for live QEMU boot test
+        required: false
+        default: ""
+      initrd_url:
+        description: Optional HTTP(S) URL to initrd-0.img for live QEMU boot test
+        required: false
+        default: ""
+      profile:
+        description: Target Spark profile (open-64k or official-4k)
+        required: false
+        default: "open-64k"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync Python dev environment
+        run: uv sync --frozen --group dev
+
+      - name: Ruff lint and format check
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Strict mypy type check
+        run: uv run mypy src tests
+
+      - name: Full pytest verification suite (excluding opt-in live QEMU)
+        run: uv run pytest -m "not qemu" --cov=talos_dgx_spark --cov-report=term-missing
+
+      - name: Validate CLI JSON contract
+        run: |
+          uv run talos-dgx-spark profile --name open-64k
+          uv run talos-dgx-spark benchmarks
+
+  qemu-smoke:
+    runs-on: ubuntu-latest
+    needs: [verify]
+    if: github.event_name == 'workflow_dispatch' && inputs.kernel_url != '' && inputs.initrd_url != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install qemu-system-arm, zstd, and uv
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-arm zstd curl
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Sync Python dev environment
+        run: ~/.local/bin/uv sync --frozen --group dev
+
+      - name: Fetch kernel and initrd artifacts
+        run: |
+          mkdir -p /tmp/spark-ci-artifacts
+          curl -fsSL "${{ inputs.kernel_url }}" -o /tmp/spark-ci-artifacts/vmlinuz
+          curl -fsSL "${{ inputs.initrd_url }}" -o /tmp/spark-ci-artifacts/initrd-0.img
+
+      - name: Run live QEMU aarch64 boot verification
+        run: |
+          PATH="$HOME/.local/bin:$PATH" ./scripts/qemu-smoke.sh \
+            --profile "${{ inputs.profile }}" \
+            --topology spark-sim \
+            --kernel /tmp/spark-ci-artifacts/vmlinuz \
+            --initrd /tmp/spark-ci-artifacts/initrd-0.img \
+            --timeout 120 \
+            --save-log /tmp/spark-ci-artifacts/serial.log

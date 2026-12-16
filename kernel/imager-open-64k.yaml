@@ -1,0 +1,25 @@
+---
+# Sidero imager profile for NVIDIA DGX Spark (GB10, arm64) running Talos v1.14.8
+# with 64 KiB pages, NVIDIA open 580.178.04 (HUB ATS + UVM leaf-table packing),
+# Realtek RTL8127 10GbE firmware, and NO iscsi-tools (avoids libcrypto.so.4 crash).
+arch: arm64
+platform: metal
+secureboot: false
+version: v1.14.8
+input:
+  kernel:
+    path: /usr/install/arm64/vmlinuz
+  initramfs:
+    path: /usr/install/arm64/initramfs.xz
+  baseInstaller:
+    imageRef: localhost/talos-dgx-installer-base:v1.14.8-dgx1022.13-open-64k
+  systemExtensions:
+    - imageRef: localhost/nvidia-open-gpu-kernel-modules-lts:580.178.04-v1.14.8-dgx1022.13-open-64k
+    - imageRef: localhost/dispram:v1.14.8-dgx1022.13-open-64k
+    - imageRef: localhost/nvidia-container-toolkit-lts:580.178.04-v1.14.8-dgx1022.13-open-64k
+    - imageRef: localhost/sparkos-fabric:v1.14.8-dgx1022.13-open-64k
+    - imageRef: ghcr.io/siderolabs/realtek-firmware:20261124
+    - imageRef: ghcr.io/siderolabs/util-linux-tools:2.42.2
+output:
+  kind: kernel
+  outFormat: raw

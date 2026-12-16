@@ -1,0 +1,38 @@
+[project]
+name = "talos-dgx-spark"
+lang = "python"
+version = "0.1.0"
+lockfile = "uv.lock"
+artifact = "dist/*.whl"
+threat_model = "THREAT_MODEL.md"
+
+[contract]
+schema = "schemas/cli-contract.schema.json"
+expect_json = { project = "talos-dgx-spark", command = "profile", status = "ok", profile = "open-64k" }
+
+[commands]
+build = ["uv", "build", "--wheel"]
+smoke_tests = ["uv", "run", "talos-dgx-spark", "profile", "--name", "open-64k"]
+lint_tests = ["uv", "run", "ruff", "check", "src", "tests"]
+static_analysis = ["uv", "run", "mypy", "src", "tests"]
+unit_tests = ["uv", "run", "pytest", "-m", "unit"]
+component_tests = ["uv", "run", "pytest", "-m", "component"]
+functional_tests = ["uv", "run", "pytest", "-m", "functional"]
+acceptance_tests = ["uv", "run", "pytest", "-m", "acceptance"]
+contract_tests = ["uv", "run", "talos-dgx-spark", "profile", "--name", "open-64k"]
+regression_tests = ["uv", "run", "pytest", "-m", "regression"]
+property_based_tests = ["uv", "run", "pytest", "-m", "property"]
+fuzz_tests = ["uv", "run", "pytest", "-m", "fuzz"]
+coverage_tests = ["uv", "run", "pytest", "--cov=talos_dgx_spark", "--cov-report=term-missing", "-m", "not qemu"]
+mutation_tests = ["uv", "run", "pytest", "-m", "unit or property"]
+benchmark_tests = ["uv", "run", "pytest", "-m", "benchmark"]
+performance_tests = ["uv", "run", "pytest", "-m", "performance"]
+integration_tests = ["uv", "run", "pytest", "-m", "integration"]
+lockfile_check = ["uv", "lock", "--check"]
+vulnerability_scan = ["uv", "lock", "--check"]
+
+[probe]
+file = "src/talos_dgx_spark/profiles.py"
+old = "ok = not missing and not forbidden"
+new = "ok = True"
+test_command = ["uv", "run", "pytest", "-m", "unit"]

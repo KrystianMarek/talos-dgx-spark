@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "talos-dgx-spark CLI Output Contract",
+  "type": "object",
+  "required": [
+    "project",
+    "command",
+    "status",
+    "profile",
+    "checks_passed",
+    "checks_total",
+    "details"
+  ],
+  "properties": {
+    "project": { "const": "talos-dgx-spark" },
+    "command": {
+      "enum": [
+        "profile",
+        "verify-cmdline",
+        "verify-bundle",
+        "verify-manifest",
+        "qemu-test",
+        "benchmarks",
+        "unknown"
+      ]
+    },
+    "status": { "enum": ["ok", "error"] },
+    "profile": { "type": "string", "minLength": 1 },
+    "checks_passed": { "type": "integer", "minimum": 0 },
+    "checks_total": { "type": "integer", "minimum": 1 },
+    "details": { "type": "object" }
+  },
+  "additionalProperties": false
+}

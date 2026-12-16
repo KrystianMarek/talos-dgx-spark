@@ -1,0 +1,36 @@
+---
+# Right-size Cilium BPF maps on DGX Spark inference nodes ONLY.
+#
+# Cilium sizes CT/NAT/neighbor maps dynamically as bpf-map-dynamic-size-ratio
+# (0.0025) x total RAM. On ~128 GiB UMA Spark nodes that yields ~1.1M-entry maps
+# (~585 MiB/node in /proc/vmallocinfo on Talos v1.14.7) at <0.1% utilization.
+# Those LRU hash maps are preallocated, so the full capacity is resident RAM
+# taken straight out of the GB10 unified pool that TensorFold needs for KV cache.
+#
+# A CiliumNodeConfig overrides cilium-config keys per matching node WITHOUT
+# modifying cluster-wide Cilium Helm values (only agents matching
+# `node-role: inference` change), leaving non-Spark cluster nodes untouched.
+#
+# Explicit maxima below leave >150x headroom over typical inference node peak
+# (~800 live entries). Expected footprint ~134-156 MiB/node -> reclaim ~430-450 MiB/node.
+#
+# BPF map sizes are read at agent init, so each targeted Cilium agent must be
+# restarted once (one node at a time) for this to take effect.
+#
+# Architecture: doc/architecture/talos-spark-64k-stack.md
+# Rollback: delete this manifest and restart the targeted Cilium agents ->
+# maps revert to dynamic sizing. Fully reversible; no cluster-wide config change.
+apiVersion: cilium.io/v2
+kind: CiliumNodeConfig
+metadata:
+  name: spark-bpf-map-sizing
+  namespace: kube-system
+spec:
+  nodeSelector:
+    matchLabels:
+      node-role: inference
+  defaults:
+    bpf-map-dynamic-size-ratio: "0"
+    bpf-ct-global-tcp-max: "131072"
+    bpf-ct-global-any-max: "65536"
+    bpf-nat-global-max: "131072"

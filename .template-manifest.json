@@ -1,0 +1,174 @@
+{
+  "base_commit": "0e861819b96757bf51a553afd123826b6a1d9629",
+  "engineering_commit": "49a5a9dfe6374fdac717288d82d237eec385b07a",
+  "files": {
+    ".claude/settings.json": {
+      "ownership": "template",
+      "sha256": "sha256:39deef98ff5edcf77f1c4fda5838f26e20cd3cca1280e69b9d354d82b7528c25"
+    },
+    ".gitignore": {
+      "ownership": "template",
+      "sha256": "sha256:7136fa244eacd70c38230025a8507f39285d9070bee6015e0691a8a444c4e9ad"
+    },
+    ".markdownlint.yaml": {
+      "ownership": "template",
+      "sha256": "sha256:f4572c3acc2002020815dd766fa0f7942caab9978f724e9a86fd6cc7a6f583a8"
+    },
+    ".pre-commit-config.yaml": {
+      "ownership": "template",
+      "sha256": "sha256:0b56db577492ef939e86bc65c3ebba521d968c229af3c30ab4f951bae356e207"
+    },
+    "AGENTS.engineering.md": {
+      "ownership": "template",
+      "sha256": "sha256:0f34ecc24011d9f496efe2304f2d1e8a17f9874fa1481d18f2ef1a1f8942cc6e"
+    },
+    "AGENTS.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:2f2602c3e8b30253ddc68c1994fcf73bf3ea238c4577e5ab5ff1bf2f2b48107b"
+    },
+    "CLAUDE.md": {
+      "ownership": "template",
+      "sha256": "symlink:AGENTS.md"
+    },
+    "LICENSE": {
+      "ownership": "template",
+      "sha256": "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "README.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:920e707ed08b720721d5e74ef58a96ba515ef7ffd4a1666328b2fd0d9c82ac0d"
+    },
+    "THREAT_MODEL.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:0f2eed8a4122425921ce718cb920e2bd377fcaf641ca50ba3f85a08a9b04784b"
+    },
+    "bootstrap.sh": {
+      "ownership": "template",
+      "sha256": "sha256:565949d78aa7d704f80efc8615aca857bf0ee701b8980a868c36f544c2b97c7c"
+    },
+    "ci/Containerfile": {
+      "ownership": "template",
+      "sha256": "sha256:7969921adc01d896d7965478a4e7bc0087af51556340abc1ee5eb54ee876013b"
+    },
+    "ci/container-prepare.sh": {
+      "ownership": "template",
+      "sha256": "sha256:a6bf67d26f4c500886ea820c5f248b77375054d3823c08e4cef4a8fe57685200"
+    },
+    "ci/verify-isolated.sh": {
+      "ownership": "template",
+      "sha256": "sha256:30028c6f3976a77d67c9060f37e8e04129a1c6f87a286ad398f208c511df08ce"
+    },
+    "doc/architecture/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:501c2e5951c4f495a936d19c7fb1d3c93163a8adc003fffcc9d0a0b746ac31ed"
+    },
+    "doc/benchmarks/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:8a800003280765e8a8cf65b5473017b2c0f2e57ab7d8dff1759ef8d647316368"
+    },
+    "doc/considerations/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:d5fb1c0f4b356c9774ef42bb5936bef8221fbfab163ccc6ac5f2cd2316f887c6"
+    },
+    "doc/decisions/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:f61abf747d5ef909bb430834558588dd8ae56a055fa1d667264af2d9afe12b69"
+    },
+    "doc/development/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:82557c544b29aa8e9eab097f09aca378e4640b31849bae48eedd34ff747e8beb"
+    },
+    "doc/goals.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:f353f3679e7362927adf612f336ebafe33f4d6c4f8471b4bb4de11c44ac995bd"
+    },
+    "doc/guidance/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:cd9ebe4f30cc5bdd42efbb9f2bbae151a90cc2388903ef5580ed1799a93a24ee"
+    },
+    "doc/inbox/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:0290e6db6c0dca714abc6723362eedf8189658e63e1311204a41961b0c7bad10"
+    },
+    "doc/index.md": {
+      "ownership": "template",
+      "sha256": "sha256:15fa1389bfa32f0499d3b92cd89ac94cf9a8a88d76b442fe53ebdccd0ab2b30f"
+    },
+    "doc/log.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:48c2e1dc13c4b02fb1a8f20b78ba728300859356bc7f272445d9751ee6bcf0f1"
+    },
+    "doc/overview.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:6bdc63d3ecf0ec8bcce36511952bfa239af9ee4a242e040b9910b8d4f2f1d782"
+    },
+    "doc/plans/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:a06759135fbc1d21a5beb880b245fabe9a2a891a093764451fcb5711eec1badf"
+    },
+    "doc/runbooks/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:1cbf2356acdedc44496f23998bc19f6f6ce07352944dd32f60cc44fda10ec9e4"
+    },
+    "doc/runbooks/wiki-lint.md": {
+      "ownership": "template",
+      "sha256": "sha256:a515a4de3a3e6fd0bce48327b22bbddb7e70afe5504e2d814e1f8b963228abce"
+    },
+    "doc/sources/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:db4698b7c10ca055d55fa5ad488ab84a9fcd4944a83150d7544adcd4c3ac98a2"
+    },
+    "doc/status.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:7fbfcd6168f00ebd4a10f28664101a822d94a77142a43cffa8e06240369e570f"
+    },
+    "doc/vision/README.md": {
+      "ownership": "template",
+      "sha256": "sha256:fd036c9454ed03b4c0e5b0a60eb294dccd24d1d422c332e34f096d1b98ae9ea3"
+    },
+    "external/.gitignore": {
+      "ownership": "template",
+      "sha256": "sha256:80e641325469251385d18c5618d1b77a55b172e4673c648175e6dc8d869c794f"
+    },
+    "external/readme.md": {
+      "ownership": "scaffold",
+      "sha256": "sha256:c4e5ce907ae7605e90e5ed90eee93c275ff66e61d470f1150c63d3095562c35d"
+    },
+    "gate.toml": {
+      "ownership": "scaffold",
+      "sha256": "sha256:6a598557735e2e2c97ed6634bbd7b83b15bcb3c7361a8a5cd59e8aab1aac289b"
+    },
+    "mise.toml": {
+      "ownership": "scaffold",
+      "sha256": "sha256:0aee89e712b7c17a41ce19893a4090fbc5eec256667e1583fb7f42f1a4e1e52e"
+    },
+    "pyproject.toml": {
+      "ownership": "scaffold",
+      "sha256": "sha256:b9f861d793116757137db02c2267f6d00e4c9c00380c73b184666e5d8e1bb22e"
+    },
+    "schemas/cli-contract.schema.json": {
+      "ownership": "scaffold",
+      "sha256": "sha256:ad469a67de9ec82985412fb1fb29f390d85182b797ac5275e85ab0df2884d917"
+    },
+    "src/talos_dgx_spark/__init__.py": {
+      "ownership": "scaffold",
+      "sha256": "sha256:69fc9d6afc07b3e81f8ec207fb3cd24b7826fab3513e289b5ecfa044b6d0cc13"
+    },
+    "src/talos_dgx_spark/cli.py": {
+      "ownership": "scaffold",
+      "sha256": "sha256:7a8c3326a38c2c8d3cbeff6694b10bbf3b7628d9345f217aa0a306e7f9ce986a"
+    },
+    "src/talos_dgx_spark/core.py": {
+      "ownership": "scaffold",
+      "sha256": "sha256:bc94ec604a2ea4d94be53d4ec4437f3042a39126b0c6df7d6034bb4dffaba65b"
+    },
+    "tests/test_core.py": {
+      "ownership": "scaffold",
+      "sha256": "sha256:afa509a93cfbb94485168de29ff726544d2ffc4c5491d4d3d14614fb5d549120"
+    }
+  },
+  "package_name": "talos_dgx_spark",
+  "profile": "python",
+  "project_name": "talos-dgx-spark",
+  "schema_version": "1.0"
+}
