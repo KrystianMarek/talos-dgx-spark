@@ -123,6 +123,70 @@ def test_verify_bundle_rejects_iscsi_tools_on_open_64k(tmp_path: Path) -> None:
     assert "iscsi-tools" in report.present_forbidden_extensions
 
 
+@pytest.mark.regression
+def test_verify_bundle_rejects_blocking_sparkos_fabric_config_dep(tmp_path: Path) -> None:
+    kernel = tmp_path / "vmlinuz"
+    initrd = tmp_path / "initrd-0.img"
+    kernel.write_bytes(_make_arm64_kernel_bytes())
+    ext_yaml = (
+        b"layers:\n"
+        b"  - image: 0.sqsh\n    metadata:\n"
+        b"      name: nvidia-open-gpu-kernel-modules-lts\n"
+        b"  - image: 2.sqsh\n    metadata:\n"
+        b"      name: nvidia-container-toolkit-lts\n"
+        b"  - image: 3.sqsh\n    metadata:\n"
+        b"      name: sparkos-fabric\n"
+        b"  - image: 4.sqsh\n    metadata:\n"
+        b"      name: realtek-firmware\n"
+        b"  - image: 5.sqsh\n    metadata:\n"
+        b"      name: util-linux-tools\n"
+    )
+    bad_fabric_yaml = (
+        b"name: sparkos-fabric\n"
+        b"container:\n"
+        b"  entrypoint: /sparkos-fabric\n"
+        b"depends:\n"
+        b"  - configuration: true\n"
+        b"restart: always\n"
+    )
+    bad_cpio = _build_cpio(
+        [
+            ("usr/local/etc/extensions.yaml", ext_yaml),
+            ("usr/local/etc/containers/sparkos-fabric.yaml", bad_fabric_yaml),
+            ("usr/lib/firmware/rtl_nic/rtl8127a-1.fw", b"RTL8127"),
+            ("usr/lib/firmware/nvidia/580.178.04/gsp_ga10x.bin", b"GSP"),
+        ]
+    )
+    initrd.write_bytes(bad_cpio)
+
+    bad_report = verify_bundle(kernel, initrd, OPEN_64K_PROFILE)
+    assert bad_report.ok is False
+    assert bad_report.fabric_boot_safe is False
+
+    good_fabric_yaml = (
+        b"name: sparkos-fabric\n"
+        b"container:\n"
+        b"  entrypoint: /sparkos-fabric\n"
+        b"depends:\n"
+        b"  # Wait for apid rather than configuration: true.\n"
+        b"  - service: apid\n"
+        b"restart: untilSuccess\n"
+    )
+    good_cpio = _build_cpio(
+        [
+            ("usr/local/etc/extensions.yaml", ext_yaml),
+            ("usr/local/etc/containers/sparkos-fabric.yaml", good_fabric_yaml),
+            ("usr/lib/firmware/rtl_nic/rtl8127a-1.fw", b"RTL8127"),
+            ("usr/lib/firmware/nvidia/580.178.04/gsp_ga10x.bin", b"GSP"),
+        ]
+    )
+    initrd.write_bytes(good_cpio)
+
+    good_report = verify_bundle(kernel, initrd, OPEN_64K_PROFILE)
+    assert good_report.ok is True
+    assert good_report.fabric_boot_safe is True
+
+
 @pytest.mark.component
 def test_verify_boot_target_manifest_valid_and_invalid(tmp_path: Path) -> None:
     manifest = tmp_path / "manifest.json"

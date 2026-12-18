@@ -22,7 +22,7 @@ Additionally, assembling a custom Talos `v1.14.8` initramfs surfaced two operati
 
 ## Decision
 
-Standardize DGX Spark Talos deployments on the **`open-64k`** profile (`v1.14.8-dgx1022.13`, pinned at commit `e072648`):
+Standardize DGX Spark Talos deployments on the **`open-64k`** profile (`v1.14.8-dgx1022.13`, pinned at release commit `d3d61ed`, which includes `kindlingai/talos-dgx-kernel#13` so unconfigured `sparkos-fabric` exits `0` instead of blocking Talos `StartAllServices` for 70 minutes):
 
 1. Build Linux `6.18.67-talos-dgx1022.13-64k` with `CONFIG_ARM64_64K_PAGES=y` and NVIDIA open `580.178.04` carrying both UVM patches (HUB ATS TLB flush + `uvm_pack_sysmem_leaf_tables=Y`).
 2. Enforce `arm64.nobti pci=pcie_bus_safe initcall_blacklist=tegra234_cbb_init transparent_hugepage=never` in boot manifests and **forbid** `iommu.passthrough=1` (which breaks GB10 `RmInitAdapter`).

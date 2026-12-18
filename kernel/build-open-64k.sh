@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UPSTREAM_REPO="${UPSTREAM_REPO:-https://github.com/kindlingai/talos-dgx-kernel.git}"
-UPSTREAM_COMMIT="${UPSTREAM_COMMIT:-e072648}"
+UPSTREAM_COMMIT="${UPSTREAM_COMMIT:-d3d61ed}"
 WORK_DIR="${WORK_DIR:-/tmp/talos-dgx-kernel-build}"
 OUT_DIR="${OUT_DIR:-${REPO_ROOT}/dist/open-64k}"
 MODULE_SIGNING_KEY="${MODULE_SIGNING_KEY:-}"

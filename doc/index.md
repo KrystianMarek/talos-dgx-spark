@@ -49,6 +49,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page | Summary | Status |
 | --- | --- | --- |
 | [plans/](plans/README.md) | Implementation plans and task tracking | ✅ |
+| [plans/2026-12-18-fix-sparkos-fabric-boottimeout.md](plans/2026-12-18-fix-sparkos-fabric-boottimeout.md) | Plan for fixing `sparkos-fabric` 70m `BootTimeout` reboot loop and hardening verification gates | ✅ |
 | [plans/2026-12-16-initial-extraction-and-qemu-pipeline.md](plans/2026-12-16-initial-extraction-and-qemu-pipeline.md) | Plan for extracting Spark Talos optimizations and setting up QEMU CI | ✅ |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) | ✅ |
 | [runbooks/build-and-qemu-test.md](runbooks/build-and-qemu-test.md) | Reproducible 64K kernel build, bundle verification, and live QEMU `aarch64` smoke testing | ✅ |

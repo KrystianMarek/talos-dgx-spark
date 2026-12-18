@@ -31,7 +31,7 @@ def test_live_qemu_aarch64_boots_spark_bundle() -> None:
             kernel_path=kernel,
             initrd_path=initrd,
             profile=profile,
-            memory_mib=int(os.environ.get("SPARK_QEMU_MEM_MIB", "2048")),
+            memory_mib=int(os.environ.get("SPARK_QEMU_MEM_MIB", "4096")),
             smp=int(os.environ.get("SPARK_QEMU_SMP", "4")),
             timeout_seconds=float(os.environ.get("SPARK_QEMU_TIMEOUT", "60")),
             topology="spark-sim",

@@ -16,7 +16,9 @@ from talos_dgx_spark.profiles import PAGE_SIZE_64K, SparkProfile, validate_cmdli
 
 QemuTopology = Literal["minimal", "spark-sim"]
 
-DEFAULT_MEMORY_MIB = 2048
+# 4096 MiB ensures Linux's 50% tmpfs rootfs limit cleanly unpacks the ~493 MiB
+# uncompressed open-64k initramfs and mounts all system extensions in QEMU.
+DEFAULT_MEMORY_MIB = 4096
 DEFAULT_SMP = 4
 DEFAULT_TIMEOUT_SECONDS = 45.0
 DEFAULT_NVME_SIZE_GIB = 2
@@ -43,6 +45,8 @@ FATAL_MARKERS: tuple[str, ...] = (
     "Oops:",
     "libcrypto.so.4",
     "cannot open shared object file",
+    "rootfs image is not initramfs",
+    "Waiting for extension service config",
 )
 
 

@@ -146,10 +146,15 @@ def test_evaluate_serial_log_passes_complete_open_64k_boot() -> None:
 def test_evaluate_serial_log_catches_4k_page_count_and_libcrypto_crash() -> None:
     bad_log = SAMPLE_64K_SERIAL_LOG.replace("Total pages: 32768", "Total pages: 524288")
     bad_log += "\n[   11.2] iscsid: error while loading shared libraries: libcrypto.so.4\n"
+    bad_log += (
+        "[    6.8] [talos] service[ext-sparkos-fabric](Waiting): "
+        "Waiting for extension service config\n"
+    )
     report = evaluate_serial_log(bad_log, OPEN_64K_PROFILE, memory_mib=2048)
     assert report.ok is False
     assert report.page_size_verified is False
     assert "libcrypto.so.4" in report.fatal_markers_found
+    assert "Waiting for extension service config" in report.fatal_markers_found
 
 
 @pytest.mark.acceptance

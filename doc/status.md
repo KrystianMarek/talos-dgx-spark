@@ -2,13 +2,15 @@
 
 Current progress snapshot — the narrative complement to `bd status`. For the live work queue, run `bd ready` and `bd status`.
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-18_
 
 ## In progress
 
-- _none — initial extraction and QEMU verification pipeline complete; ready for follow-up backlog._
+- _none — P1 `sparkos-fabric` `BootTimeout` fix complete and verified in live QEMU `spark-sim`; ready for follow-up backlog._
 
 ## Done recently
+
+- Fixed P1 `sparkos-fabric` 70-minute `BootTimeout` reboot loop on unconfigured `open-64k` nodes by bumping `kernel/talos-dgx-kernel.lock.json` + `kernel/build-open-64k.sh` to `d3d61ed` (`kindlingai/talos-dgx-kernel#13`), adding static `fabric_boot_safe` verification in `verify-bundle`, raising default QEMU RAM to `4096 MiB` so all 6 extensions mount cleanly, adding `Waiting for extension service config` and `rootfs image is not initramfs` to QEMU `FATAL_MARKERS`, and proving `Waiting` -> `Finished` back-to-back in live QEMU `spark-sim` (`talos-dgx-spark-fabric-boottimeout`).
 
 - Initialized standalone `talos-dgx-spark` repository with `open-64k` build definitions, parameterized manifests, and LLM Wiki (`talos-dgx-spark-extract`).
 - Implemented `talos-dgx-spark` Python CLI, pure-Python initramfs cpio/extension verifier, BootTarget manifest validator, and `qemu-system-aarch64` boot harness (`talos-dgx-spark-qemu-pipeline`).

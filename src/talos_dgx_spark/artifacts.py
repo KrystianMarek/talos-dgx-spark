@@ -24,6 +24,13 @@ ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
 XZ_MAGIC = b"\xfd7zXZ\x00"
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 EXT_NAME_RE = re.compile(r"^\s*name:\s*['\"]?([^'\"\s]+)['\"]?\s*$", re.MULTILINE)
+EXT_LAYER_RE = re.compile(
+    r"-\s*image:\s*['\"]?([^'\"\s]+)['\"]?[\s\S]*?name:\s*['\"]?([^'\"\s]+)['\"]?",
+)
+FABRIC_SERVICE_YAML_RE = re.compile(
+    rb"name:\s*sparkos-fabric[\s\S]{0,1024}?restart:\s*\S+",
+)
+FABRIC_CONFIG_TRUE_RE = re.compile(r"^\s*-?\s*configuration:\s*true\s*$")
 RTL8127_FIRMWARE_MARKER = "rtl8127a-1.fw"
 NVIDIA_GSP_MARKER = "gsp_ga10x.bin"
 
@@ -36,6 +43,7 @@ class InitrdInspection:
     has_rtl8127_firmware: bool
     has_nvidia_gsp_firmware: bool
     entry_count: int
+    fabric_boot_safe: bool = True
 
     def to_dict(self) -> dict[str, object]:
         """Serialize inspection metadata to JSON-compatible primitives."""
@@ -43,6 +51,7 @@ class InitrdInspection:
             "extensions": list(self.extensions),
             "has_rtl8127_firmware": self.has_rtl8127_firmware,
             "has_nvidia_gsp_firmware": self.has_nvidia_gsp_firmware,
+            "fabric_boot_safe": self.fabric_boot_safe,
             "entry_count": self.entry_count,
         }
 
@@ -60,6 +69,7 @@ class BundleReport:
     has_nvidia_gsp_firmware: bool
     found_extensions: tuple[str, ...]
     errors: tuple[str, ...]
+    fabric_boot_safe: bool = True
 
     def to_dict(self) -> dict[str, object]:
         """Serialize bundle report to JSON-compatible primitives."""
@@ -71,6 +81,7 @@ class BundleReport:
             "present_forbidden_extensions": list(self.present_forbidden_extensions),
             "has_rtl8127_firmware": self.has_rtl8127_firmware,
             "has_nvidia_gsp_firmware": self.has_nvidia_gsp_firmware,
+            "fabric_boot_safe": self.fabric_boot_safe,
             "found_extensions": list(self.found_extensions),
             "errors": list(self.errors),
         }
@@ -116,6 +127,44 @@ def _parse_extension_names(extensions_yaml: str) -> tuple[str, ...]:
     return tuple(names)
 
 
+def _parse_extension_image_map(extensions_yaml: str) -> dict[str, str]:
+    image_map: dict[str, str] = {}
+    for match in EXT_LAYER_RE.finditer(extensions_yaml):
+        image_name, ext_name = match.group(1), match.group(2)
+        image_map[ext_name] = image_name
+    return image_map
+
+
+def _yaml_blocks_unconfigured_boot(service_yaml: str) -> bool:
+    for raw_line in service_yaml.splitlines():
+        uncommented = raw_line.split("#", 1)[0].strip()
+        if FABRIC_CONFIG_TRUE_RE.match(uncommented):
+            return True
+    return False
+
+
+def _inspect_fabric_sqsh_boot_safe(sqsh_payload: bytes) -> bool:
+    # SquashFS layers in Talos v1.14 use zstd compression (comp_id=6); scan zstd frames
+    # directly so verification requires only zstd and never depends on unsquashfs.
+    zstd_bin = shutil.which("zstd")
+    if zstd_bin is None:
+        return True
+    pos = 0
+    while (idx := sqsh_payload.find(ZSTD_MAGIC, pos)) != -1:
+        proc = subprocess.run(
+            [zstd_bin, "-dc"],
+            input=sqsh_payload[idx:],
+            capture_output=True,
+            check=False,
+        )
+        match = FABRIC_SERVICE_YAML_RE.search(proc.stdout)
+        if match is not None:
+            service_text = match.group(0).decode("utf-8", errors="replace")
+            return not _yaml_blocks_unconfigured_boot(service_text)
+        pos = idx + len(ZSTD_MAGIC)
+    return True
+
+
 def _read_cpio_entry(raw_cpio: bytes, start: int) -> tuple[str, bytes, int] | None:
     total_len = len(raw_cpio)
     offset = start
@@ -148,7 +197,10 @@ def inspect_initrd_cpio(raw_cpio: bytes) -> InitrdInspection:
     extensions: list[str] = []
     has_rtl = False
     has_gsp = False
+    fabric_boot_safe = True
     entries = 0
+    sqsh_payloads: dict[str, bytes] = {}
+    ext_image_map: dict[str, str] = {}
 
     while (entry := _read_cpio_entry(raw_cpio, offset)) is not None:
         name, payload, offset = entry
@@ -157,17 +209,29 @@ def inspect_initrd_cpio(raw_cpio: bytes) -> InitrdInspection:
         entries += 1
         has_rtl = has_rtl or (RTL8127_FIRMWARE_MARKER in name)
         has_gsp = has_gsp or (NVIDIA_GSP_MARKER in name)
-        if name.endswith("extensions.yaml"):
+        if name.endswith(".sqsh"):
+            sqsh_payloads[name] = payload
+        elif name.endswith("sparkos-fabric.yaml"):
+            yaml_text = payload.decode("utf-8", errors="replace")
+            if _yaml_blocks_unconfigured_boot(yaml_text):
+                fabric_boot_safe = False
+        elif name.endswith("extensions.yaml"):
             ext_text = payload.decode("utf-8", errors="replace")
+            ext_image_map.update(_parse_extension_image_map(ext_text))
             for ext_name in _parse_extension_names(ext_text):
                 if ext_name not in extensions:
                     extensions.append(ext_name)
+
+    fabric_image = ext_image_map.get("sparkos-fabric")
+    if fabric_boot_safe and fabric_image is not None and fabric_image in sqsh_payloads:
+        fabric_boot_safe = _inspect_fabric_sqsh_boot_safe(sqsh_payloads[fabric_image])
 
     return InitrdInspection(
         extensions=tuple(extensions),
         has_rtl8127_firmware=has_rtl,
         has_nvidia_gsp_firmware=has_gsp,
         entry_count=entries,
+        fabric_boot_safe=fabric_boot_safe,
     )
 
 
@@ -250,6 +314,11 @@ def verify_bundle(kernel_path: Path, initrd_path: Path, profile: SparkProfile) -
         errors.append(f"missing Realtek 10GbE firmware ({RTL8127_FIRMWARE_MARKER})")
     if not inspection.has_nvidia_gsp_firmware:
         errors.append(f"missing NVIDIA GSP firmware ({NVIDIA_GSP_MARKER})")
+    if not inspection.fabric_boot_safe:
+        errors.append(
+            "sparkos-fabric depends on configuration: true, which hangs Talos StartAllServices "
+            "and triggers a 70m BootTimeout reboot on unconfigured nodes (upgrade to >= 6f61d046cf)"
+        )
 
     return BundleReport(
         profile_name=profile.name,
@@ -261,6 +330,7 @@ def verify_bundle(kernel_path: Path, initrd_path: Path, profile: SparkProfile) -
         has_nvidia_gsp_firmware=inspection.has_nvidia_gsp_firmware,
         found_extensions=inspection.extensions,
         errors=tuple(errors),
+        fabric_boot_safe=inspection.fabric_boot_safe,
     )
 
 

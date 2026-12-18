@@ -124,6 +124,7 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             not bundle_report.present_forbidden_extensions,
             bundle_report.has_rtl8127_firmware,
             bundle_report.has_nvidia_gsp_firmware,
+            bundle_report.fabric_boot_safe,
         ]
         return (
             {
