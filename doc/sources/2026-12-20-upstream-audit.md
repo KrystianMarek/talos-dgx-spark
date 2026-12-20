@@ -23,12 +23,12 @@
 | `spark_firmware` | `linux-firmware` (RTL8127 10GbE) | `20261124` | `20261124` | `up_to_date` | Matches `ghcr.io/siderolabs/realtek-firmware:20261124`. |
 | `spark_firmware` | `siderolabs/extensions` (1.14 LTS) | `v1.14.8` | `v1.14.8` (2026-12-09) | `up_to_date` | `main` (1.15) bumps `rdma-core` `57.0 -> 65.1` and `util-linux-tools` `2.42.2 -> 2.42.4`. |
 | `spark_firmware` | `NVIDIA/gdrcopy` | `v2.5.2` | `v2.7` (2026-11-16) | `update_available` | Upstream GPUDirect RDMA copy driver ahead of `siderolabs/extensions` `release-1.14`. |
-| `networking` | `cilium/cilium` (v1.20) | `v1.20.5` | `v1.20.6` (2026-12-17) | `update_available` | Patch update available; `v1.21.0-pre.5` active on pre-release track. |
+| `networking` | `cilium/cilium` (v1.20) | `v1.20.5` | `v1.20.6` (2026-12-17) | `update_available` | Reference-only for 64K BPF map compatibility; cluster-wide Cilium CNI upgrades are handled by the Kubernetes cluster agent/operator, not `talos-dgx-spark`. |
 
-## Actionable Recommendations
+## Actionable Recommendations (Talos, NVIDIA Stack & Spark Firmware Scope)
 
 1. **No urgent bare-metal rebuild needed today:** `kindlingai/talos-dgx-kernel` (`v1.14.8-dgx1022.13` / `d3d61ed`), `siderolabs/talos` `v1.14.8`, `realtek-firmware:20261124`, and NVIDIA DGX Spark Founders Edition firmware (`UEFI 1.111.17` / `EC 3.13.7` / `SoC 2.158.15` / `Driver 580.178.04`) are all current.
-2. **Low-risk near-term cluster upgrades (independent of kernel rebuild):** `cilium` `v1.20.5 -> v1.20.6` and container workloads using newer CUDA `13.x` / NCCL `2.32.7` (compatible with R580 via CUDA minor-version compatibility).
+2. **Low-risk near-term NVIDIA stack updates (independent of kernel rebuild):** Container workloads can safely adopt newer CUDA `13.x` libraries and NCCL `2.32.7` on the existing R580 driver via CUDA minor-version compatibility. *(Cluster-wide Cilium CNI upgrades are out of scope here and owned by the Kubernetes cluster agent/operator.)*
 3. **Next major OS/kernel milestone to watch (`talos-dgx-spark-upstream-track`):** Talos `v1.15.0` GA + `kindlingai/talos-dgx-kernel` rebase onto `v1.15` / Linux `7.x` + NVIDIA R620 (`620.85.02+`) + `rdma-core 65.1` + `nvidia-container-toolkit v1.20.3`.
 
 ## Related

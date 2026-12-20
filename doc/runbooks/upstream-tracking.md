@@ -2,7 +2,16 @@
 
 ## Purpose
 
-Ensure `talos-dgx-spark` continuously tracks upstream updates across every layer of the NVIDIA DGX Spark (GB10, `arm64`) stack—kernel, Talos/Sidero packages, NVIDIA open GPU drivers, CUDA and container runtime components, Spark-specific firmware (UEFI, EC, SoC, TPM, USB PD, Realtek RTL8127 `linux-firmware`, ConnectX-7/RDMA), and Cilium networking—so security fixes, GB10 hardware improvements, and ABI shifts are caught proactively before bare-metal builds.
+Ensure `talos-dgx-spark` continuously tracks upstream updates across every layer of the NVIDIA DGX Spark (GB10, `arm64`) stack—Talos/kernel, NVIDIA open GPU drivers, CUDA and container runtime components, and Spark-specific firmware (UEFI, EC, SoC, TPM, USB PD, Realtek RTL8127 `linux-firmware`, ConnectX-7/RDMA)—so security fixes, GB10 hardware improvements, and ABI shifts are caught proactively before bare-metal builds.
+
+## Update Ownership Boundary
+
+- **Owned by `talos-dgx-spark` (upgrade focus):**
+  - **Talos Linux & Kernel:** `kindlingai/talos-dgx-kernel`, `siderolabs/talos`, `siderolabs/pkgs`, `linux-6.18.y`, `siderolabs/extensions`.
+  - **NVIDIA Stack:** `NVIDIA/open-gpu-kernel-modules`, CUDA Toolkit, `NVIDIA/nvidia-container-toolkit`, `NVIDIA/nccl`, `NVIDIA/k8s-device-plugin`, `NVIDIA/gdrcopy`.
+  - **Spark-Specific Firmware:** NVIDIA DGX Spark Founders Edition UEFI, EC, SoC, TPM, USB PD, DGX OS baselines, and `linux-firmware` RTL8127 10GbE firmware.
+- **Out of scope for upgrades (reference-only):**
+  - **Cilium (cluster-wide CNI):** Cilium upgrades are handled by the separate agent/operator managing the Kubernetes cluster. `talos-dgx-spark` only provides Spark-specific node tuning (`manifests/cilium/cilium-node-config-spark-bpf.yaml`) and checks `cilium/cilium` strictly for 64K ARM64 BPF map compatibility awareness—do **not** plan or drive cluster-wide Cilium upgrades from this repository.
 
 ## When to Use
 
@@ -53,8 +62,8 @@ uv run talos-dgx-spark check-upstream --fail-on-updates
 4. **Spark-Specific Firmware & Extensions (`spark_firmware`):**
    - Review `dgx-spark-firmware-and-os` (`UEFI`, `EC`, `SoC`, `TPM`, `USB PD`, `DGX OS`, `Canonical Kernel`) for GB10 platform updates (e.g., Dynamic Display Reserved Memory, fan/thermal curves, ConnectX-7 power management).
    - Track `linux-firmware-rtl8127` (`rtl_nic/rtl8127a-1.fw`), `siderolabs/extensions`, and `NVIDIA/gdrcopy`.
-5. **Networking (`networking`):**
-   - Track `cilium/cilium` patch releases for eBPF / 64K ARM64 BPF map fixes.
+5. **Networking (`networking` — reference-only, compatibility awareness):**
+   - Check `cilium/cilium` release notes only for changes affecting 64K ARM64 BPF map sizing or `CiliumNodeConfig` keys. Cluster-wide Cilium CNI upgrades are owned by the Kubernetes cluster agent/operator, not `talos-dgx-spark`.
 
 ### Step 4 — Record Significant Audits in the Wiki
 

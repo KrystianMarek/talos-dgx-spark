@@ -167,7 +167,7 @@
       "target": "cilium/cilium",
       "tag_prefix": "v1.20.",
       "pinned": "v1.20.5",
-      "notes": "Cilium CNI eBPF dataplane and 64K BPF map dynamic sizing."
+      "notes": "Reference-only for 64K ARM64 BPF map and CiliumNodeConfig compatibility; cluster-wide Cilium CNI upgrades are owned by the Kubernetes cluster agent/operator, not talos-dgx-spark."
     }
   ]
 }

@@ -13,6 +13,10 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-20] decision | Scoped update ownership to Talos, NVIDIA stack, and Spark firmware (Cilium CNI out of scope)
+
+Clarified in [AGENTS.md](../AGENTS.md), [overview.md](overview.md), [goals.md](goals.md), [upstream-tracking.md](runbooks/upstream-tracking.md), [2026-12-20-upstream-audit.md](sources/2026-12-20-upstream-audit.md), and `kernel/upstream-watchlist.json` that `talos-dgx-spark` owns upgrades only for **Talos Linux / kernel, the NVIDIA stack, and Spark-specific firmware**; **Cilium** is the cluster-wide CNI upgraded separately by the Kubernetes cluster agent/operator and is tracked here strictly as reference-only for 64K BPF map compatibility.
+
 ## [2026-12-20] ingest | Codified mandatory upstream tracking requirement and ran 16-source live audit
 
 Established upstream release and firmware tracking as a mandatory project requirement across 5 domains (`kernel`, `nvidia_driver`, `cuda`, `spark_firmware`, `networking`) via `kernel/upstream-watchlist.json`, `talos-dgx-spark check-upstream`, weekly `.github/workflows/upstream-check.yaml`, and offline CI lockfile checks; recorded the full 16-source live audit in [2026-12-20-upstream-audit.md](sources/2026-12-20-upstream-audit.md) and documented operational triage in [upstream-tracking.md](runbooks/upstream-tracking.md) ([plan](plans/2026-12-20-upstream-tracking-requirement.md)).

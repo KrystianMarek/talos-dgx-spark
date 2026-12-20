@@ -15,6 +15,10 @@ The synthesis front page of the `talos-dgx-spark` wiki — kept current as kerne
 2. **Pre-hardware QEMU `aarch64` verification** proving kernel version, `64 KiB` page granule (`Total pages` + `512 MiB` HugeTLB), GB10 command line invariants, `machined` + `containerd` startup, and zero shared-library crashes before touching physical Sparks ([Build & QEMU Runbook](runbooks/build-and-qemu-test.md)).
 3. **Reusable GB10 runtime tuning** (`CiliumNodeConfig` BPF map rightsizing, `spark-gb10-clock-cap`, `spark-memguard`, and `spark-roce-gid-repair`) documented in [Talos Spark 64K Stack Architecture](architecture/talos-spark-64k-stack.md).
 
+## Ownership Boundary
+
+Upgrade work in `talos-dgx-spark` focuses on **Talos Linux / kernel**, the **NVIDIA stack** (open GPU kernel modules, CUDA, container toolkit, NCCL, device plugin, GDRCopy), and **Spark-specific firmware and extensions** (GB10 UEFI/EC/SoC/TPM/USB PD, RTL8127 firmware). **Cilium** is the cluster-wide CNI and its upgrades are owned by the separate agent/operator managing the Kubernetes cluster; this repository supplies only Spark-specific `CiliumNodeConfig` BPF map tuning and tracks Cilium strictly for 64K compatibility.
+
 This repository's `doc/` tree is maintained as a development-focused LLM Wiki. See [AGENTS.md](../AGENTS.md#project-as-an-llm-wiki).
 
 ## Related
