@@ -13,6 +13,10 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-20] ingest | Codified mandatory upstream tracking requirement and ran 16-source live audit
+
+Established upstream release and firmware tracking as a mandatory project requirement across 5 domains (`kernel`, `nvidia_driver`, `cuda`, `spark_firmware`, `networking`) via `kernel/upstream-watchlist.json`, `talos-dgx-spark check-upstream`, weekly `.github/workflows/upstream-check.yaml`, and offline CI lockfile checks; recorded the full 16-source live audit in [2026-12-20-upstream-audit.md](sources/2026-12-20-upstream-audit.md) and documented operational triage in [upstream-tracking.md](runbooks/upstream-tracking.md) ([plan](plans/2026-12-20-upstream-tracking-requirement.md)).
+
 ## [2026-12-18] progress | Fixed sparkos-fabric 70m BootTimeout reboot loop and hardened verify-bundle + QEMU gates
 
 Pinned `open-64k` build definitions to `kindlingai/talos-dgx-kernel` `d3d61ed` (commit `6f61d046cf` / PR #13: `depends: [service: apid]`, `restart: untilSuccess`, exit `0` when unconfigured), rebuilt `initrd-0.img` keeping `vmlinuz` and signed NVIDIA kmods byte-identical, added `fabric_boot_safe` checking to `verify-bundle`, raised QEMU `spark-sim` default guest RAM to `4096 MiB` with fatal markers for `Waiting for extension service config` and initramfs tmpfs exhaustion, and proved the fix back-to-back in live QEMU `spark-sim` ([plan](plans/2026-12-18-fix-sparkos-fabric-boottimeout.md), [ADR-0001](decisions/ADR-0001-open-64k-kernel-and-thp-never.md)).

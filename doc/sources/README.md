@@ -34,6 +34,7 @@ See [AGENTS.md → Project as an LLM Wiki](../../AGENTS.md#project-as-an-llm-wik
 | [2026-12-16-open-gpu-kernel-modules-analysis.md](2026-12-16-open-gpu-kernel-modules-analysis.md) | `NVIDIA/open-gpu-kernel-modules` (`580.196.11`) | 2026-12-16 | Yes |
 | [2026-12-16-linux-analysis.md](2026-12-16-linux-analysis.md) | Stable Linux `linux-6.18.y` (`v6.18.68`) | 2026-12-16 | Yes |
 | [2026-12-16-cilium-analysis.md](2026-12-16-cilium-analysis.md) | `cilium/cilium` (`v1.20.5`) | 2026-12-16 | Yes |
+| [2026-12-20-upstream-audit.md](2026-12-20-upstream-audit.md) | Live 16-source upstream audit (kernel, NVIDIA drivers, CUDA, Spark firmware, Cilium) | 2026-12-20 | Yes |
 
 ## Related
 

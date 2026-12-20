@@ -31,6 +31,7 @@ Status: ✅ live · 🚧 stub / planned
 | [sources/2026-12-16-open-gpu-kernel-modules-analysis.md](sources/2026-12-16-open-gpu-kernel-modules-analysis.md) | Source analysis of `NVIDIA/open-gpu-kernel-modules` `580.196.11` |
 | [sources/2026-12-16-linux-analysis.md](sources/2026-12-16-linux-analysis.md) | Source analysis of Linux `linux-6.18.y` (`v6.18.68`) |
 | [sources/2026-12-16-cilium-analysis.md](sources/2026-12-16-cilium-analysis.md) | Source analysis of `cilium/cilium` `v1.20.5` BPF map sizing |
+| [sources/2026-12-20-upstream-audit.md](sources/2026-12-20-upstream-audit.md) | Live 16-source upstream audit across kernel, NVIDIA drivers, CUDA, Spark firmware, and Cilium |
 
 ## Knowledge & decisions
 
@@ -49,10 +50,12 @@ Status: ✅ live · 🚧 stub / planned
 | Page | Summary | Status |
 | --- | --- | --- |
 | [plans/](plans/README.md) | Implementation plans and task tracking | ✅ |
+| [plans/2026-12-20-upstream-tracking-requirement.md](plans/2026-12-20-upstream-tracking-requirement.md) | Plan for codifying and automating mandatory upstream tracking across all Spark stack layers | ✅ |
 | [plans/2026-12-18-fix-sparkos-fabric-boottimeout.md](plans/2026-12-18-fix-sparkos-fabric-boottimeout.md) | Plan for fixing `sparkos-fabric` 70m `BootTimeout` reboot loop and hardening verification gates | ✅ |
 | [plans/2026-12-16-initial-extraction-and-qemu-pipeline.md](plans/2026-12-16-initial-extraction-and-qemu-pipeline.md) | Plan for extracting Spark Talos optimizations and setting up QEMU CI | ✅ |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) | ✅ |
 | [runbooks/build-and-qemu-test.md](runbooks/build-and-qemu-test.md) | Reproducible 64K kernel build, bundle verification, and live QEMU `aarch64` smoke testing | ✅ |
+| [runbooks/upstream-tracking.md](runbooks/upstream-tracking.md) | Mandatory upstream update tracking across kernel, NVIDIA drivers, CUDA, Spark firmware, and Cilium | ✅ |
 | [development/](development/README.md) | Developer guides, setup, post-mortems | ✅ |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs | ✅ |
 | [benchmarks/2026-12-16-talos-4k-vs-64k-vs-dgxos.md](benchmarks/2026-12-16-talos-4k-vs-64k-vs-dgxos.md) | Verified 2× DGX Spark GB10 TP=2 comparison: Talos 4K vs 64K vs headless DGX OS 7.6.0 | ✅ |

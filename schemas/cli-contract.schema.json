@@ -21,6 +21,7 @@
         "verify-manifest",
         "qemu-test",
         "benchmarks",
+        "check-upstream",
         "unknown"
       ]
     },

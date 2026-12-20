@@ -44,10 +44,11 @@ jobs:
       - name: Full pytest verification suite (excluding opt-in live QEMU)
         run: uv run pytest -m "not qemu" --cov=talos_dgx_spark --cov-report=term-missing
 
-      - name: Validate CLI JSON contract
+      - name: Validate CLI JSON contract and upstream watchlist alignment
         run: |
           uv run talos-dgx-spark profile --name open-64k
           uv run talos-dgx-spark benchmarks
+          uv run talos-dgx-spark check-upstream --offline
 
   qemu-smoke:
     runs-on: ubuntu-latest

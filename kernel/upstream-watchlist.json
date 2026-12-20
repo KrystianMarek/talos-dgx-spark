@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0",
+  "required_categories": [
+    "kernel",
+    "nvidia_driver",
+    "cuda",
+    "spark_firmware",
+    "networking"
+  ],
+  "sources": [
+    {
+      "id": "talos-dgx-kernel",
+      "category": "kernel",
+      "name": "kindlingai/talos-dgx-kernel",
+      "strategy": "github_release",
+      "target": "kindlingai/talos-dgx-kernel",
+      "pinned": "v1.14.8-dgx1022.13",
+      "lockfile_key": "upstream_tag",
+      "notes": "Upstream open-64k kernel, UVM patches, dispram, and sparkos-fabric build definitions."
+    },
+    {
+      "id": "siderolabs-talos",
+      "category": "kernel",
+      "name": "siderolabs/talos (1.14 LTS)",
+      "strategy": "github_release",
+      "target": "siderolabs/talos",
+      "pinned": "v1.14.8",
+      "tag_prefix": "v1.14.",
+      "lockfile_key": "talos_version",
+      "notes": "Talos Linux 1.14 stable branch matching our deployed open-64k builds."
+    },
+    {
+      "id": "siderolabs-talos-next",
+      "category": "kernel",
+      "name": "siderolabs/talos (latest release / v1.15 track)",
+      "strategy": "github_release",
+      "target": "siderolabs/talos",
+      "pinned": "v1.14.8",
+      "include_prerelease": true,
+      "notes": "Tracks upcoming Talos v1.15 releases and pre-releases."
+    },
+    {
+      "id": "siderolabs-pkgs",
+      "category": "kernel",
+      "name": "siderolabs/pkgs",
+      "strategy": "github_release",
+      "target": "siderolabs/pkgs",
+      "pinned": "v1.14.0",
+      "notes": "Official Talos arm64 kernel config, OpenSSL/musl ABI, and containerd/runc packages."
+    },
+    {
+      "id": "linux-6.18-stable",
+      "category": "kernel",
+      "name": "Linux kernel 6.18.y stable",
+      "strategy": "git_tag",
+      "target": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+      "tag_prefix": "v6.18.",
+      "pinned": "v6.18.67",
+      "lockfile_key": "kernel_release_base",
+      "notes": "Upstream stable 6.18.y kernel series (CPPC fix, arm-smmu-v3, mlx5, 64K arm64/mm)."
+    },
+    {
+      "id": "nvidia-open-gpu-r580-lts",
+      "category": "nvidia_driver",
+      "name": "NVIDIA open-gpu-kernel-modules (R580 LTS)",
+      "strategy": "github_release",
+      "target": "NVIDIA/open-gpu-kernel-modules",
+      "tag_prefix": "580.",
+      "pinned": "580.178.04",
+      "lockfile_key": "nvidia_driver.version",
+      "notes": "R580 LTS open kernel module branch; verify both UVM patches before bumping."
+    },
+    {
+      "id": "nvidia-open-gpu-latest",
+      "category": "nvidia_driver",
+      "name": "NVIDIA open-gpu-kernel-modules (latest stable branch)",
+      "strategy": "github_release",
+      "target": "NVIDIA/open-gpu-kernel-modules",
+      "pinned": "580.178.04",
+      "notes": "Tracks newer production/feature driver branches (R595/R620+) for Talos 1.15 and CUDA 13.5+."
+    },
+    {
+      "id": "nvidia-cuda-toolkit",
+      "category": "cuda",
+      "name": "NVIDIA CUDA Toolkit Release Notes",
+      "strategy": "web_regex",
+      "target": "https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html",
+      "pattern": "CUDA(?:&reg;|®)?\\s+Toolkit\\s+([0-9]+\\.[0-9]+(?:\\s+Update\\s+[0-9]+)?)",
+      "pinned": "13.0 Update 3",
+      "notes": "Tracks CUDA Toolkit releases and minimum driver branch compatibility (DGX OS 7.6.0 ships 13.0.3)."
+    },
+    {
+      "id": "nvidia-container-toolkit",
+      "category": "cuda",
+      "name": "NVIDIA/nvidia-container-toolkit",
+      "strategy": "github_release",
+      "target": "NVIDIA/nvidia-container-toolkit",
+      "tag_prefix": "v",
+      "pinned": "v1.19.1",
+      "notes": "Container runtime CDI and GPU hook integration packaged in Talos extensions."
+    },
+    {
+      "id": "nvidia-nccl",
+      "category": "cuda",
+      "name": "NVIDIA/nccl",
+      "strategy": "github_release",
+      "target": "NVIDIA/nccl",
+      "tag_prefix": "v",
+      "pinned": "v2.30.0",
+      "notes": "Multi-Spark ConnectX-7 RoCE v2 collective communications library."
+    },
+    {
+      "id": "nvidia-k8s-device-plugin",
+      "category": "cuda",
+      "name": "NVIDIA/k8s-device-plugin",
+      "strategy": "github_release",
+      "target": "NVIDIA/k8s-device-plugin",
+      "tag_prefix": "v",
+      "pinned": "v0.20.2",
+      "notes": "Kubernetes NVIDIA GPU device plugin for Spark inference worker nodes."
+    },
+    {
+      "id": "dgx-spark-firmware-and-os",
+      "category": "spark_firmware",
+      "name": "NVIDIA DGX Spark Founders Edition Firmware & DGX OS",
+      "strategy": "web_spark_table",
+      "target": "https://docs.nvidia.com/dgx/dgx-spark/release-notes.html",
+      "pinned": "DGX OS=7.6.0;Driver=580.178.04;CUDA=13.0.3;Kernel=7.0.0-1019;UEFI=1.111.17;EC=3.13.7;USB PD=0.5.25;TPM=7.516.1;SoC=2.158.15",
+      "notes": "Tracks official GB10 UEFI, EC, SoC, TPM, USB PD firmware, and DGX OS reference versions."
+    },
+    {
+      "id": "linux-firmware-rtl8127",
+      "category": "spark_firmware",
+      "name": "linux-firmware (Realtek RTL8127 10GbE)",
+      "strategy": "git_tag",
+      "target": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git",
+      "tag_prefix": "202",
+      "pinned": "20261124",
+      "lockfile_key": "realtek_firmware_tag",
+      "notes": "Upstream linux-firmware snapshots providing rtl_nic/rtl8127a-1.fw for Spark 10GbE."
+    },
+    {
+      "id": "siderolabs-extensions",
+      "category": "spark_firmware",
+      "name": "siderolabs/extensions (1.14 LTS)",
+      "strategy": "github_release",
+      "target": "siderolabs/extensions",
+      "tag_prefix": "v1.14.",
+      "pinned": "v1.14.8",
+      "notes": "Talos system extensions for realtek-firmware, nvidia-gpu, rdma-core, and util-linux-tools."
+    },
+    {
+      "id": "nvidia-gdrcopy",
+      "category": "spark_firmware",
+      "name": "NVIDIA/gdrcopy",
+      "strategy": "github_release",
+      "target": "NVIDIA/gdrcopy",
+      "tag_prefix": "v",
+      "pinned": "v2.5.2",
+      "notes": "GPUDirect RDMA low-latency copy driver packaged alongside ConnectX-7 RoCE extensions."
+    },
+    {
+      "id": "cilium",
+      "category": "networking",
+      "name": "cilium/cilium (v1.20 series)",
+      "strategy": "github_release",
+      "target": "cilium/cilium",
+      "tag_prefix": "v1.20.",
+      "pinned": "v1.20.5",
+      "notes": "Cilium CNI eBPF dataplane and 64K BPF map dynamic sizing."
+    }
+  ]
+}

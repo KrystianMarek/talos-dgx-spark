@@ -1,0 +1,56 @@
+---
+name: upstream-check
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      fail_on_updates:
+        description: Fail the workflow run if any tracked upstream has a newer release
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync Python dev environment
+        run: uv sync --frozen --group dev
+
+      - name: Run live upstream audit across kernel, NVIDIA drivers, CUDA, Spark firmware, and CNI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FAIL_ON_UPDATES: ${{ inputs.fail_on_updates }}
+        run: |
+          args=()
+          if [ "${FAIL_ON_UPDATES}" = "true" ]; then
+            args+=(--fail-on-updates)
+          fi
+          uv run talos-dgx-spark check-upstream "${args[@]}" | tee /tmp/upstream-audit.json
+          python3 - <<'PY' >> "${GITHUB_STEP_SUMMARY}"
+          import json
+          data = json.load(open("/tmp/upstream-audit.json", encoding="utf-8"))
+          details = data["details"]
+          print("## Upstream Audit Summary\n")
+          print(f"- Sources checked: **{details['sources_checked']}**")
+          print(f"- Updates available: **{details['updates_available']}**")
+          print(f"- Errors: **{len(details['errors'])}**\n")
+          print("| Category | Source | Pinned | Latest | Status | Detail |")
+          print("| --- | --- | --- | --- | --- | --- |")
+          for item in details["results"]:
+              print(
+                  f"| `{item['category']}` | {item['name']} | `{item['pinned']}` "
+                  f"| `{item['latest']}` | `{item['status']}` | {item['detail']} |"
+              )
+          PY

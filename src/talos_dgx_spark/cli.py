@@ -17,6 +17,14 @@ from talos_dgx_spark.qemu_harness import (
     QemuBootConfig,
     run_qemu_boot_test,
 )
+from talos_dgx_spark.upstream import (
+    DEFAULT_LOCKFILE_REL,
+    DEFAULT_WATCHLIST_REL,
+    run_upstream_audit,
+)
+from talos_dgx_spark.upstream import (
+    DEFAULT_TIMEOUT_SECONDS as DEFAULT_UPSTREAM_TIMEOUT,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -75,15 +83,119 @@ def _build_parser() -> argparse.ArgumentParser:
     p_qemu.add_argument("--save-log", type=Path, default=None, help="Persist serial console log")
 
     sub.add_parser("benchmarks", help="Emit verified DGX Spark Talos 4K vs 64K benchmark table")
+
+    p_up = sub.add_parser(
+        "check-upstream",
+        help="Check upstream kernel, NVIDIA driver, CUDA, Spark firmware, and CNI updates",
+    )
+    p_up.add_argument(
+        "--watchlist",
+        type=Path,
+        default=DEFAULT_WATCHLIST_REL,
+        help="Path to upstream-watchlist.json",
+    )
+    p_up.add_argument(
+        "--lockfile",
+        type=Path,
+        default=DEFAULT_LOCKFILE_REL,
+        help="Path to talos-dgx-kernel.lock.json for pin alignment verification",
+    )
+    p_up.add_argument(
+        "--offline",
+        action="store_true",
+        help="Validate watchlist domains and lockfile alignment without network calls",
+    )
+    p_up.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_UPSTREAM_TIMEOUT,
+        help="Per-source network timeout in seconds",
+    )
+    p_up.add_argument(
+        "--fail-on-updates",
+        action="store_true",
+        help="Exit non-zero when any tracked upstream source has a newer release",
+    )
     return parser
+
+
+def _handle_check_upstream(args: argparse.Namespace) -> tuple[dict[str, object], int]:
+    audit = run_upstream_audit(
+        watchlist_path=args.watchlist,
+        lockfile_path=args.lockfile,
+        offline=bool(args.offline),
+        timeout_seconds=float(args.timeout),
+    )
+    ok_results = sum(1 for item in audit.results if item.status != "error")
+    should_fail = (not audit.ok) or (bool(args.fail_on_updates) and audit.updates_available > 0)
+    return (
+        {
+            "project": PROJECT_NAME,
+            "command": "check-upstream",
+            "status": "error" if should_fail else "ok",
+            "profile": "open-64k",
+            "checks_passed": ok_results if audit.ok else 0,
+            "checks_total": max(audit.sources_checked, 1),
+            "details": audit.to_dict(),
+        },
+        1 if should_fail else 0,
+    )
+
+
+def _handle_qemu_test(args: argparse.Namespace) -> tuple[dict[str, object], int]:
+    profile = get_profile(str(args.profile))
+    cfg = QemuBootConfig(
+        kernel_path=args.kernel,
+        initrd_path=args.initrd,
+        profile=profile,
+        memory_mib=int(args.memory_mib),
+        smp=int(args.smp),
+        timeout_seconds=float(args.timeout),
+        accelerator=args.accel,
+        topology=args.topology,
+        talos_api_port=args.talos_api_port,
+    )
+    qemu_report = run_qemu_boot_test(cfg, save_log_path=args.save_log)
+    checks = [
+        qemu_report.kernel_release_matches,
+        qemu_report.cmdline_ok,
+        qemu_report.page_size_verified,
+        qemu_report.hugetlb_verified,
+        qemu_report.talos_version_verified,
+        qemu_report.machined_healthy,
+        qemu_report.containerd_healthy,
+        qemu_report.reached_maintenance,
+        not qemu_report.fatal_markers_found,
+    ]
+    if args.topology == "spark-sim":
+        checks.extend(
+            [
+                qemu_report.smmuv3_verified,
+                qemu_report.nvme_verified,
+                qemu_report.nic_count_observed >= SPARK_SIM_MIN_NICS,
+            ]
+        )
+    return (
+        {
+            "project": PROJECT_NAME,
+            "command": "qemu-test",
+            "status": "ok" if qemu_report.ok else "error",
+            "profile": profile.name,
+            "checks_passed": sum(int(flag) for flag in checks),
+            "checks_total": len(checks),
+            "details": qemu_report.to_dict(),
+        },
+        0 if qemu_report.ok else 1,
+    )
 
 
 def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
     cmd = str(args.command)
+    result: tuple[dict[str, object], int] | None = None
 
     if cmd == "profile":
         profile = get_profile(str(args.name))
-        return (
+        result = (
             {
                 "project": PROJECT_NAME,
                 "command": cmd,
@@ -95,14 +207,13 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             },
             0,
         )
-
-    if cmd == "verify-cmdline":
+    elif cmd == "verify-cmdline":
         profile = get_profile(str(args.profile))
         cmdline_report = validate_cmdline(str(args.cmdline), profile)
         passed = int(not cmdline_report.missing_required) + int(
             not cmdline_report.present_forbidden
         )
-        return (
+        result = (
             {
                 "project": PROJECT_NAME,
                 "command": cmd,
@@ -114,8 +225,7 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             },
             0 if cmdline_report.ok else 1,
         )
-
-    if cmd == "verify-bundle":
+    elif cmd == "verify-bundle":
         profile = get_profile(str(args.profile))
         bundle_report = verify_bundle(args.kernel, args.initrd, profile)
         checks = [
@@ -126,7 +236,7 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             bundle_report.has_nvidia_gsp_firmware,
             bundle_report.fabric_boot_safe,
         ]
-        return (
+        result = (
             {
                 "project": PROJECT_NAME,
                 "command": cmd,
@@ -138,8 +248,7 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             },
             0 if bundle_report.ok else 1,
         )
-
-    if cmd == "verify-manifest":
+    elif cmd == "verify-manifest":
         profile = get_profile(str(args.profile))
         manifest_report = verify_boot_target_manifest(args.manifest, profile)
         checks = [
@@ -149,7 +258,7 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             manifest_report.initrd_sha256_valid,
             manifest_report.cmdline_ok,
         ]
-        return (
+        result = (
             {
                 "project": PROJECT_NAME,
                 "command": cmd,
@@ -161,55 +270,10 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             },
             0 if manifest_report.ok else 1,
         )
-
-    if cmd == "qemu-test":
-        profile = get_profile(str(args.profile))
-        cfg = QemuBootConfig(
-            kernel_path=args.kernel,
-            initrd_path=args.initrd,
-            profile=profile,
-            memory_mib=int(args.memory_mib),
-            smp=int(args.smp),
-            timeout_seconds=float(args.timeout),
-            accelerator=args.accel,
-            topology=args.topology,
-            talos_api_port=args.talos_api_port,
-        )
-        qemu_report = run_qemu_boot_test(cfg, save_log_path=args.save_log)
-        checks = [
-            qemu_report.kernel_release_matches,
-            qemu_report.cmdline_ok,
-            qemu_report.page_size_verified,
-            qemu_report.hugetlb_verified,
-            qemu_report.talos_version_verified,
-            qemu_report.machined_healthy,
-            qemu_report.containerd_healthy,
-            qemu_report.reached_maintenance,
-            not qemu_report.fatal_markers_found,
-        ]
-        if args.topology == "spark-sim":
-            checks.extend(
-                [
-                    qemu_report.smmuv3_verified,
-                    qemu_report.nvme_verified,
-                    qemu_report.nic_count_observed >= SPARK_SIM_MIN_NICS,
-                ]
-            )
-        return (
-            {
-                "project": PROJECT_NAME,
-                "command": cmd,
-                "status": "ok" if qemu_report.ok else "error",
-                "profile": profile.name,
-                "checks_passed": sum(int(flag) for flag in checks),
-                "checks_total": len(checks),
-                "details": qemu_report.to_dict(),
-            },
-            0 if qemu_report.ok else 1,
-        )
-
-    if cmd == "benchmarks":
-        return (
+    elif cmd == "qemu-test":
+        result = _handle_qemu_test(args)
+    elif cmd == "benchmarks":
+        result = (
             {
                 "project": PROJECT_NAME,
                 "command": cmd,
@@ -223,8 +287,12 @@ def _handle_command(args: argparse.Namespace) -> tuple[dict[str, object], int]:
             },
             0,
         )
+    elif cmd == "check-upstream":
+        result = _handle_check_upstream(args)
 
-    raise ValueError(f"Unsupported command: {cmd}")
+    if result is None:
+        raise ValueError(f"Unsupported command: {cmd}")
+    return result
 
 
 def main(argv: Sequence[str] | None = None) -> int:

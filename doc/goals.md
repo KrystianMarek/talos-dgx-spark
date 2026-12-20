@@ -6,6 +6,7 @@ Long-horizon (north star) and short-horizon (current cycle) goals for `talos-dgx
 
 - Make immutable Talos Linux the highest-performing, lowest-overhead, and safest Kubernetes OS for NVIDIA DGX Spark (GB10) inference clusters, beating stock DGX OS on both usable unified memory and deterministic token decode throughput.
 - Catch every kernel, extension, command-line, and shared-library regression automatically in QEMU `aarch64` CI before any artifact is staged onto bare-metal Sparks.
+- Continuously audit upstream repositories and vendor release notes (kernel, NVIDIA open drivers, CUDA, DGX Spark firmware/UEFI/EC/SoC/RTL8127, and Cilium) as a standing project requirement via `talos-dgx-spark check-upstream` and weekly CI.
 
 ## Current cycle (short horizon)
 

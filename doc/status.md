@@ -2,13 +2,15 @@
 
 Current progress snapshot — the narrative complement to `bd status`. For the live work queue, run `bd ready` and `bd status`.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-20_
 
 ## In progress
 
-- _none — P1 `sparkos-fabric` `BootTimeout` fix complete and verified in live QEMU `spark-sim`; ready for follow-up backlog._
+- _none — upstream tracking requirement codified and automated; ready for next backlog item._
 
 ## Done recently
+
+- Made upstream update tracking across **kernel**, **NVIDIA drivers**, **CUDA**, **Spark-specific firmware**, and **Cilium** a formal project requirement (`AGENTS.md`, `kernel/upstream-watchlist.json`, `talos-dgx-spark check-upstream`, weekly `.github/workflows/upstream-check.yaml`, offline CI alignment gate, [runbook](runbooks/upstream-tracking.md), and [2026-12-20 live audit](sources/2026-12-20-upstream-audit.md)).
 
 - Fixed P1 `sparkos-fabric` 70-minute `BootTimeout` reboot loop on unconfigured `open-64k` nodes by bumping `kernel/talos-dgx-kernel.lock.json` + `kernel/build-open-64k.sh` to `d3d61ed` (`kindlingai/talos-dgx-kernel#13`), adding static `fabric_boot_safe` verification in `verify-bundle`, raising default QEMU RAM to `4096 MiB` so all 6 extensions mount cleanly, adding `Waiting for extension service config` and `rootfs image is not initramfs` to QEMU `FATAL_MARKERS`, and proving `Waiting` -> `Finished` back-to-back in live QEMU `spark-sim` (`talos-dgx-spark-fabric-boottimeout`).
 

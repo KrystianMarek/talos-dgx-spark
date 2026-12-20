@@ -13,6 +13,7 @@ These are living documents — update them when configuration changes.
 | Runbook | Description |
 |---------|-------------|
 | [build-and-qemu-test.md](build-and-qemu-test.md) | Reproducible `open-64k` build, bundle verification, and live QEMU `aarch64` smoke testing |
+| [upstream-tracking.md](upstream-tracking.md) | Mandatory upstream update checks across kernel, NVIDIA drivers, CUDA, Spark firmware, and Cilium |
 | [wiki-lint.md](wiki-lint.md) | Health-check the `doc/` LLM Wiki: freshness, contradictions, orphans, coverage, ticket↔wiki consistency |
 
 ## Runbook Template

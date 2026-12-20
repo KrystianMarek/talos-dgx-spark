@@ -13,6 +13,7 @@ This directory contains implementation plans, feature roadmaps, and design docum
 
 | Plan | Description | Status | Date |
 |------|-------------|--------|------|
+| [2026-12-20-upstream-tracking-requirement.md](2026-12-20-upstream-tracking-requirement.md) | Codify and automate upstream tracking across kernel, NVIDIA drivers, CUDA, Spark firmware, and Cilium | Complete | 2026-12-20 |
 | [2026-12-18-fix-sparkos-fabric-boottimeout.md](2026-12-18-fix-sparkos-fabric-boottimeout.md) | Fix `sparkos-fabric` 70-minute `BootTimeout` reboot loop and add regression gates | Complete | 2026-12-18 |
 | [2026-12-16-initial-extraction-and-qemu-pipeline.md](2026-12-16-initial-extraction-and-qemu-pipeline.md) | Extract DGX Spark Talos optimizations and set up QEMU verification pipeline | Complete | 2026-12-16 |
 

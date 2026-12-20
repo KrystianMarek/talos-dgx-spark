@@ -21,8 +21,8 @@ Full methodology and hardware notes: [`doc/benchmarks/2026-12-16-talos-4k-vs-64k
 
 ## Repository Layout
 
-- `src/talos_dgx_spark/` — Typed Python CLI & library (`profiles`, `artifacts`, `qemu_harness`, `cli`).
-- `kernel/` — Pinned `kindlingai/talos-dgx-kernel` lockfile, Sidero `imager` profile (`realtek-firmware` included, `iscsi-tools` excluded), and reproducible build script.
+- `src/talos_dgx_spark/` — Typed Python CLI & library (`profiles`, `artifacts`, `qemu_harness`, `upstream`, `cli`).
+- `kernel/` — Pinned `kindlingai/talos-dgx-kernel` lockfile, mandatory upstream watchlist (`upstream-watchlist.json`), Sidero `imager` profile (`realtek-firmware` included, `iscsi-tools` excluded), and reproducible build script.
 - `manifests/` — Parameterized Talos worker patch, `CiliumNodeConfig` BPF map rightsizing, `spark-gb10-clock-cap`, `spark-memguard`, and `spark-roce-gid-repair` DaemonSets.
 - `scripts/qemu-smoke.sh` — One-command bundle + live `qemu-system-aarch64` boot verifier.
 - `.github/workflows/ci.yaml` & `.forgejo/workflows/ci.yaml` — GitHub Actions and Forgejo Actions CI (lint, `mypy --strict`, `pytest`, and on-demand live QEMU boot test).
@@ -45,7 +45,11 @@ uv run talos-dgx-spark profile --name open-64k
 uv run talos-dgx-spark verify-cmdline --profile open-64k \
   --cmdline "arm64.nobti pci=pcie_bus_safe initcall_blacklist=tegra234_cbb_init transparent_hugepage=never"
 
-# 4) Run live QEMU aarch64 boot verification on built vmlinuz + initrd-0.img
+# 4) Check upstream kernel, NVIDIA drivers, CUDA, Spark firmware, and Cilium updates
+uv run talos-dgx-spark check-upstream --offline
+uv run talos-dgx-spark check-upstream
+
+# 5) Run live QEMU aarch64 boot verification on built vmlinuz + initrd-0.img
 ./scripts/qemu-smoke.sh --profile open-64k --kernel /path/to/vmlinuz --initrd /path/to/initrd-0.img
 ```
 
